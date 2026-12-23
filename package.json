@@ -1,0 +1,17 @@
+{
+  "name": "app-test-workbench",
+  "version": "1.0.0",
+  "private": false,
+  "description": "配置驱动的 APP 测试工作台：手机模拟器交互测试 + LLM 自动点击测试（内置 Demo App，可接入任意 Web/混合 App）",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "workbench": "node server.mjs",
+    "demo": "node server.mjs",
+    "test": "node --test lib/*.test.mjs",
+    "fake-llm": "node tools/fake-llm.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.50.1"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "问小诺（示例配置）",
+  "app": {
+    "name": "问小诺",
+    "url": "http://127.0.0.1:5183/",
+    "homeUrl": "/pages/launch/launch",
+    "startCommand": "npm run preview",
+    "startCwd": "../../../xiaonuo-app",
+    "readyTimeoutMs": 45000
+  },
+  "adapter": {
+    "routeScript": "window.__xnPreview && window.__xnPreview.route",
+    "toastSelector": "#preview-toast",
+    "modalSelector": ".xn-sheet, .xn-overlay",
+    "titleSelector": ".xn-topbar__title, .xn-t--title",
+    "hideSelectors": ["#preview-bar"],
+    "resetScript": "window.__xnMockClockOffsetMs = 0; if (window.__xnPreview && typeof window.__xnPreview.reset === 'function') window.__xnPreview.reset(); else location.reload()",
+    "backScript": "const pages = typeof window.getCurrentPages === 'function' ? window.getCurrentPages() : []; if (pages.length <= 1) return { ok: false, reason: '当前已在页面栈底（共 ' + pages.length + ' 页），没有可返回的上一页' }; window.uni.navigateBack({}); return { ok: true }",
+    "relaunchScript": "window.__xnPreview.relaunch(url)",
+    "relaunchPattern": "^/pages/[a-z0-9-]+/[a-z0-9-]+",
+    "bridgeScriptFile": "./bridge.js",
+    "clock": true,
+    "clockAddScript": "window.__xnMockClockOffsetMs = (Number(window.__xnMockClockOffsetMs) || 0) + Number(ms || 0); return window.__xnMockClockOffsetMs",
+    "clockResetScript": "window.__xnMockClockOffsetMs = 0; return 0"
+  },
+  "pages": [
+    "pages/launch/launch",
+    "pages/privacy/privacy",
+    "pages/login/login",
+    "pages/visits/visits",
+    "pages/chat/chat",
+    "pages/records/records",
+    "pages/profile/profile",
+    "pages/visit/visit",
+    "pages/clinic/clinic",
+    "pages/pick-material/pick-material",
+    "pages/report-new/report-new",
+    "pages/report/report",
+    "pages/pathology/pathology",
+    "pages/members/members",
+    "pages/reminders/reminders",
+    "pages/history/history"
+  ],
+  "casesFile": "./cases.json"
+}
