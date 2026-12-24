@@ -1,0 +1,23 @@
+{
+  "name": "蚂蚁阿福网页版（示例配置）",
+  "app": {
+    "name": "蚂蚁阿福",
+    "url": "https://chat.antafu.com/",
+    "homeUrl": "/",
+    "device": "web-desktop"
+  },
+  "adapter": {
+    "toastSelector": "[role=\"alert\"], .toast, .ant-message, .next-message",
+    "modalSelector": "[role=\"dialog\"], [aria-modal=\"true\"], .ant-modal, .next-dialog",
+    "titleSelector": ""
+  },
+  "cases": [
+    {
+      "id": "antafu-home",
+      "name": "① 首页渲染与入口点击（只读冒烟）",
+      "goal": "打开蚂蚁阿福网页版，确认首页渲染完成（可见「你的AI医生朋友」和「健康问答」），并点击页面上的「深度搜索」入口，确认没有出现空白页或脚本报错页（若弹出登录提示则记录为正常结果，不要输入手机号/验证码，也不要扫码）。",
+      "criteria": "首页可见「你的AI医生朋友」「健康问答」；点击「深度搜索」后页面仍有可见内容（或弹出登录提示），没有停在空白页。",
+      "maxSteps": 8
+    }
+  ]
+}

@@ -6,7 +6,7 @@
 
 ## 特性
 
-- **手机模拟器**：5 种设备预设（Android / iPhone，含状态栏与刘海）、缩放、横竖屏切换；同源 iframe 承载被测 App，注入触摸涟漪、鼠标拖拽=滑动滚动、控制台/异常采集。
+- **手机模拟器**：6 种设备预设（Android / iPhone 含状态栏与刘海 + 桌面 Web 1280×800，PC 页面自动缩到 60%）、缩放、横竖屏切换；同源 iframe 承载被测 App，注入触摸涟漪、鼠标拖拽=滑动滚动、控制台/异常采集。
 - **交互测试**：元素拾取器（高亮 + 生成 CSS 选择器）、路由/弹层/提示/视口状态、页面直达、模拟时钟（可选）、截屏、运行日志。
 - **LLM 自动测试**：自然语言写测试目标与验收要点，模型按页面快照逐步操作；支持 Dry-run 预演下一步。
 - **参考 Freefall 的改进**：
@@ -47,6 +47,7 @@ Windows 也可以双击 `start-workbench.bat`（纯 ASCII 脚本，会自动寻�
     "name": "我的 App",
     "url": "http://127.0.0.1:5173/",        // 被测 App 地址；工作台会把它同源反代到 /
     "homeUrl": "/",                          // 「启动页」按钮直达地址
+    "device": "web-desktop",                 // 可选：默认设备预设 id（见 lib/devices.mjs；PC 页面用 web-desktop）
     "startCommand": "npm run dev",           // 可选：地址不可达时自动执行（shell 执行）
     "startCwd": ".",                         // startCommand 的工作目录（相对配置文件）
     "readyTimeoutMs": 40000                  // 等待启动就绪的超时
@@ -122,6 +123,19 @@ WORKBENCH_CONFIG=examples/xiaonuo/workbench.config.json npm run workbench
 
 配置里演示了全部适配点：`routeScript` 读 `__xnPreview.route`、`toastSelector: #preview-toast`、`modalSelector: .xn-sheet, .xn-overlay`、`hideSelectors: ["#preview-bar"]`、`resetScript` / `backScript` / `relaunchScript`、`bridgeScriptFile` 包装 mock 后端记网络日志、模拟时钟脚本，以及 5 条业务用例（`cases.json`）。若问小诺预览未启动，配置中的 `startCommand` 会在 `startCwd`（`../../../xiaonuo-app`）下执行 `npm run preview` 自动拉起。
 
+## 接入蚂蚁阿福网页版（示例）
+
+`examples/antafu/` 演示接入 PC 网页（蚂蚁阿福网页版 `https://chat.antafu.com/`）：
+
+```bash
+WORKBENCH_CONFIG=examples/antafu/workbench.config.json npm run workbench
+# 或双击 examples/antafu/start.bat（Windows）
+```
+
+- 默认设备为 `web-desktop`（1280×800，自动 60% 缩放），否则桌面布局在手机框里会被截断；
+- 内置一条只读冒烟用例 `antafu-home`：确认首页渲染（「你的AI医生朋友」「健康问答」）并点击「深度搜索」，不登录、不输入任何账号信息；
+- 边界：只能打开**网页版**，不能打开原生 APK；网页版登录依赖支付宝扫码 / 阿福 App 扫码 / 手机号验证码（OAuth 会离开同源代理，验证码输入框也会被安全闸门的凭据盲区规则拦下），所以自动测试只做未登录的只读冒烟；真人有账号需求请在主窗口手动登录，且不建议用真实健康数据做自动化。
+
 ## 环境变量
 
 | 变量 | 说明 |
@@ -150,10 +164,11 @@ lib/actions.mjs         动作执行（click/type/swipe/wait/back/relaunch/asser
 lib/agent.mjs           LLM Agent 循环、独立验收判定、Dry-run、重置 App
 lib/guard.mjs           安全闸门（高风险词、敏感输入、relaunch 白名单）
 lib/report.mjs          报告 JSON / Markdown
-lib/devices.mjs         设备预设
+lib/devices.mjs         设备预设（含桌面 Web 预设）
 public/                 工作台前端（手机模拟器 + AI 面板 + 日志 + 报告）
 demo-app/               内置 Demo App（静态 SPA）
 examples/xiaonuo/       问小诺接入示例配置
+examples/antafu/        蚂蚁阿福网页版接入示例（桌面 Web 预设 + 只读冒烟）
 tools/fake-llm.mjs      离线假模型
 ```
 

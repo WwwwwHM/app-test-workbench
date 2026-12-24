@@ -352,10 +352,16 @@ function applyDevice() {
   screen.style.width = width + 'px'
   screen.style.height = height + 'px'
   const bar = $('statusbar')
-  bar.style.height = d.statusHeight + 'px'
+  const noStatus = !d.statusHeight || d.os === 'web'
+  bar.style.height = (d.statusHeight || 0) + 'px'
+  bar.style.display = noStatus ? 'none' : ''
   bar.dataset.notch = d.notch
   bar.dataset.os = d.os
+  $('phone').classList.toggle('phone--desktop', noStatus)
   $('phone').style.zoom = String(state.zoom)
+}
+function syncZoomSeg() {
+  Array.prototype.slice.call($('zoom-seg').children).forEach(item => item.classList.toggle('active', Number(item.dataset.zoom) === state.zoom))
 }
 function updateClockLabel(offsetMs) {
   const hours = (Number(offsetMs) || 0) / 3600000
@@ -516,6 +522,8 @@ function bindControls() {
   $('device-select').addEventListener('change', event => {
     if (guardActive()) { event.target.value = state.device.id; return }
     state.device = state.config.devices.find(item => item.id === event.target.value) || state.config.devices[0]
+    state.zoom = state.device.zoom || 1
+    syncZoomSeg()
     applyDevice()
     pushLog('manual', '切换设备：' + state.device.name)
   })
@@ -1031,7 +1039,9 @@ async function init() {
     document.body.innerHTML = '<div style="padding:40px;color:#fca5a5">无法连接工作台服务端：' + escapeHtml(error.message) + '</div>'
     return
   }
-  state.device = state.config.devices[0]
+  state.device = state.config.devices.find(item => item.id === (state.config.app.device || '')) || state.config.devices[0]
+  state.zoom = state.device.zoom || 1
+  syncZoomSeg()
   document.title = state.config.app.name + ' · APP 测试工作台'
   $('app-badge').textContent = state.config.app.name
   $('app-badge').title = state.config.configSource || ''

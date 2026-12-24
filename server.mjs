@@ -22,7 +22,7 @@ const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const publicDir = path.join(ROOT_DIR, 'public')
 const demoDir = path.join(ROOT_DIR, 'demo-app')
 const runsDir = path.join(ROOT_DIR, 'runs')
-const VERSION = '1.0.0'
+const VERSION = '1.1.0'
 fs.mkdirSync(runsDir, { recursive: true })
 
 const PORT = Number(process.env.WORKBENCH_PORT) || 5190

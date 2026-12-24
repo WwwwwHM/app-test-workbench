@@ -669,3 +669,7 @@ code { font-family: var(--mono); }
 .doctor-row__detail { color: var(--faint); word-break: break-all; }
 
 .badge--app { color: var(--accent); border-color: rgba(45, 212, 191, .4); background: rgba(45, 212, 191, .08); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.phone--desktop { border-radius: 16px; padding: 8px; }
+.phone--desktop .phone__screen { border-radius: 10px; }
+.phone--desktop .phone__chin { display: none; }
