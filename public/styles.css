@@ -364,6 +364,17 @@ code { font-family: var(--mono); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn--primary { background: linear-gradient(135deg, #14b8a6, #0d9488); border-color: transparent; color: #03211e; }
 .btn--danger { background: rgba(248, 113, 113, .14); border-color: rgba(248, 113, 113, .5); color: #fca5a5; }
+.btn--sm { flex: none; padding: 6px 10px; font-size: 11.5px; white-space: nowrap; }
+
+.keybox { margin-top: 9px; padding: 8px 9px 9px; border: 1px solid var(--line); border-radius: 10px; background: rgba(11, 19, 36, .55); }
+.keybox__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.keybox__head .lbl { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: #cbd5e1; font-weight: 700; }
+.keybox__state { font-weight: 400; font-size: 10.5px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--faint); }
+.keybox__state.ok { color: var(--green); border-color: rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .1); }
+.keybox__state.warn { color: var(--amber); border-color: rgba(251, 191, 36, .45); background: rgba(251, 191, 36, .08); }
+.keybox__tip { font-size: 10.5px; color: var(--faint); }
+.keybox__row { margin-top: 0; }
+.keybox__input { flex: 1; min-width: 0; font-size: 12px; padding: 6px 8px; }
 
 .hint { font-size: 11px; color: var(--faint); margin-top: 8px; line-height: 1.5; }
 .hint.ok { color: var(--green); }

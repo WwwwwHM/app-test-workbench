@@ -139,6 +139,17 @@
             <textarea id="goal-input" class="textarea" rows="5" placeholder="用自然语言描述要测什么，例如：在登录页的昵称输入框输入「测试员」，点击「进入应用」，确认进入首页。"></textarea>
             <label class="lbl" for="criteria-input">验收要点（可选）</label>
             <textarea id="criteria-input" class="textarea" rows="2" placeholder="页面出现什么文本 / 停留在哪个路由，才算通过？"></textarea>
+            <div class="keybox" id="keybox">
+              <div class="keybox__head">
+                <label class="lbl" for="api-key-input">模型 API Key <span class="keybox__state" id="api-key-state">未配置</span></label>
+                <span class="keybox__tip">仅存本机 workbench.local.json · 不回显 · 不入库</span>
+              </div>
+              <div class="row row--tight keybox__row">
+                <input id="api-key-input" class="input keybox__input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴 API Key（sk-…）" title="保存后立即生效；仅存本机 workbench.local.json" />
+                <button type="button" class="btn btn--primary btn--sm" id="btn-save-key">保存</button>
+                <button type="button" class="btn btn--sm" id="btn-clear-key" disabled>清除</button>
+              </div>
+            </div>
             <div class="row row--between">
               <label class="lbl-inline">最大步数 <input id="max-steps" class="input input--num" type="number" min="3" max="60" value="25" /></label>
               <label class="chk"><input type="checkbox" id="reset-first" checked /> 开始前重置 App</label>

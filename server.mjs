@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { loadConfig, publicConfig, findCase } from './lib/config.mjs'
 import { DEVICES } from './lib/devices.mjs'
-import { chatCompletion, publicLlmConfig, resolveLlmConfig } from './lib/llm.mjs'
+import { chatCompletion, clearUiApiKey, publicLlmConfig, resolveLlmConfig, saveUiApiKey } from './lib/llm.mjs'
 import { planNext, resetApp, runAgent } from './lib/agent.mjs'
 import { buildReportMarkdown, persistRun } from './lib/report.mjs'
 
@@ -22,12 +22,13 @@ const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const publicDir = path.join(ROOT_DIR, 'public')
 const demoDir = path.join(ROOT_DIR, 'demo-app')
 const runsDir = path.join(ROOT_DIR, 'runs')
-const VERSION = '1.1.0'
+const VERSION = '1.2.0'
 fs.mkdirSync(runsDir, { recursive: true })
 
 const PORT = Number(process.env.WORKBENCH_PORT) || 5190
 const config = loadConfig()
-const llmConfig = resolveLlmConfig()
+let llmConfig = resolveLlmConfig()
+const MISSING_KEY_HINT = '未配置模型 API Key：请在工作台右侧「模型 API Key」输入框粘贴并保存（立即生效），或设置环境变量 LLM_API_KEY / DEEPSEEK_API_KEY（或仓库根目录 .env）后重启工作台'
 let appTarget = null // { protocol, hostname, port, origin }（外部 App 同源反代目标）
 let appProcess = null
 
@@ -249,6 +250,30 @@ function newRunId() {
 }
 
 async function handleApi(req, res, requestUrl, pathname) {
+  // 界面配置模型 API Key：写入本机 workbench.local.json（优先级最高），立即生效；Key 不回传前端
+  if ((pathname === '/api/llm/key') && (req.method === 'POST' || req.method === 'DELETE')) {
+    if (activeRun && activeRun.status === 'running') { sendJson(res, 409, { error: '自动测试运行中，先停止再修改 API Key', runId: activeRun.id }); return }
+    try {
+      if (req.method === 'POST') {
+        const body = await readJsonBody(req, 16 * 1024)
+        saveUiApiKey(body && body.apiKey)
+        llmConfig = resolveLlmConfig()
+        const llm = publicLlmConfig(llmConfig)
+        broadcast({ type: 'llm', llm })
+        sendJson(res, 200, { ok: true, llm })
+      } else {
+        const result = clearUiApiKey()
+        llmConfig = resolveLlmConfig()
+        const llm = publicLlmConfig(llmConfig)
+        broadcast({ type: 'llm', llm })
+        sendJson(res, 200, { ok: true, removed: Boolean(result && result.removed), llm })
+      }
+    } catch (error) {
+      sendJson(res, 400, { error: String(error && error.message || error) })
+    }
+    return
+  }
+
   if (pathname === '/api/config' && req.method === 'GET') {
     sendJson(res, 200, {
       ...publicConfig(config),
@@ -278,7 +303,7 @@ async function handleApi(req, res, requestUrl, pathname) {
 
   if (pathname === '/api/run' && req.method === 'POST') {
     const body = await readJsonBody(req)
-    if (!llmConfig.apiKey) { sendJson(res, 400, { error: '未配置模型 API Key：请设置环境变量 LLM_API_KEY（或 DEEPSEEK_API_KEY）后重启工作台' }); return }
+    if (!llmConfig.apiKey) { sendJson(res, 400, { error: MISSING_KEY_HINT }); return }
     if (activeRun && activeRun.status === 'running') { sendJson(res, 409, { error: '已有自动测试在运行，请先停止', runId: activeRun.id }); return }
     if (!browserPage || browserPage.isClosed()) { sendJson(res, 503, { error: '工作台浏览器窗口已关闭，请重新运行 npm run workbench' }); return }
     const preset = body.caseId ? findCase(config.cases, String(body.caseId)) : null
@@ -397,7 +422,7 @@ async function handleApi(req, res, requestUrl, pathname) {
   // Dry-run 预演（参考 Freefall）：只看当前页面规划下一步，不执行任何动作、不改页面状态
   if (pathname === '/api/plan' && req.method === 'POST') {
     const body = await readJsonBody(req)
-    if (!llmConfig.apiKey) { sendJson(res, 400, { error: '未配置模型 API Key：请设置环境变量 LLM_API_KEY（或 DEEPSEEK_API_KEY）后重启工作台' }); return }
+    if (!llmConfig.apiKey) { sendJson(res, 400, { error: MISSING_KEY_HINT }); return }
     if (activeRun && activeRun.status === 'running') { sendJson(res, 409, { error: '自动测试运行中，先停止再预演', runId: activeRun.id }); return }
     if (!browserPage || browserPage.isClosed()) { sendJson(res, 503, { error: '工作台浏览器窗口已关闭，请重新运行 npm run workbench' }); return }
     const preset = body.caseId ? findCase(config.cases, String(body.caseId)) : null
@@ -420,7 +445,7 @@ async function handleApi(req, res, requestUrl, pathname) {
     const nodeMajor = Number(process.versions.node.split('.')[0])
     add('node', 'Node.js', nodeMajor >= 18, 'v' + process.versions.node + (nodeMajor >= 18 ? '' : '（需要 ≥ 18）'))
     add('config', '配置文件', true, config.demo ? '未找到 workbench.config.json，使用内置 Demo App' : config.configPath)
-    add('llm-key', '模型 Key', Boolean(llmConfig.apiKey), llmConfig.apiKey ? llmConfig.model + ' @ ' + llmConfig.baseUrl + ' · 来源 ' + llmConfig.keySource : '未找到 LLM_API_KEY / DEEPSEEK_API_KEY')
+    add('llm-key', '模型 Key', Boolean(llmConfig.apiKey), llmConfig.apiKey ? llmConfig.model + ' @ ' + llmConfig.baseUrl + ' · 来源 ' + llmConfig.keySource : '未配置：可在界面「模型 API Key」输入框保存，或设置 LLM_API_KEY / DEEPSEEK_API_KEY / .env')
     const chromePath = findChrome()
     add('chrome', 'Chromium / Chrome / Edge', Boolean(chromePath), chromePath || '未找到浏览器（可用 CHROME_PATH 指定）')
     add('browser', '工作台主窗口', Boolean(browserPage && !browserPage.isClosed()), browserPage && !browserPage.isClosed() ? '已打开并持有 page 句柄' : '未打开（请用 npm run workbench 启动）')

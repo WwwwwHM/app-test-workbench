@@ -24,13 +24,18 @@
 
 ```bash
 npm install
-# 配置模型 Key（任选其一）：
-#   1) 环境变量 LLM_API_KEY（或 DEEPSEEK_API_KEY）
-#   2) 仓库根目录 .env 写入 DEEPSEEK_API_KEY=sk-...
 npm run workbench
 ```
 
-启动后会自动打开工作台窗口（`http://127.0.0.1:5190/workbench/`），默认加载内置 Demo App，直接选一个内置用例点「开始自动测试」即可。
+启动后会自动打开工作台窗口（`http://127.0.0.1:5190/workbench/`），默认加载内置 Demo App。
+
+模型 API Key 任选一种方式配置：
+
+1. **界面输入（推荐）**：在右侧「AI 自动测试」面板的「模型 API Key」输入框粘贴 Key 并点「保存」（或直接回车），立即生效，无需重启；输入框为密码类型、保存后不回显。Key 仅保存在本机仓库根目录 `workbench.local.json`（已加入 `.gitignore`，不下发前端、不落盘报告）。
+2. 环境变量 `LLM_API_KEY`（或 `DEEPSEEK_API_KEY`）。
+3. 仓库根目录 `.env` 写入 `DEEPSEEK_API_KEY=sk-...`。
+
+优先级：界面保存的 Key > 环境变量 `LLM_API_KEY` > 环境变量 `DEEPSEEK_API_KEY` > `.env`。界面「清除」只删除本机保存的 Key，会回退到环境变量 / `.env`（若有）。
 
 Windows 也可以双击 `start-workbench.bat`（纯 ASCII 脚本，会自动寻找可用的 `node.exe`；`NODE_EXE` 可覆盖）。
 
@@ -140,7 +145,7 @@ WORKBENCH_CONFIG=examples/antafu/workbench.config.json npm run workbench
 
 | 变量 | 说明 |
 | --- | --- |
-| `LLM_API_KEY` / `DEEPSEEK_API_KEY` | 模型 API Key（优先 `LLM_API_KEY`） |
+| `LLM_API_KEY` / `DEEPSEEK_API_KEY` | 模型 API Key（优先级低于界面保存的 `workbench.local.json`；两者之间 `LLM_API_KEY` 优先） |
 | `LLM_BASE_URL` / `DEEPSEEK_BASE_URL` | OpenAI 兼容接口地址，默认 `https://api.deepseek.com/v1` |
 | `LLM_MODEL` / `DEEPSEEK_MODEL` | 模型名，默认 `deepseek-flash` |
 | `LLM_VISION=1` | 每步附带截图给模型（需模型支持图片输入） |
@@ -151,7 +156,7 @@ WORKBENCH_CONFIG=examples/antafu/workbench.config.json npm run workbench
 | `CHROME_PATH` | 指定 Chromium / Chrome / Edge 可执行文件 |
 | `NODE_EXE` | `start-workbench.bat` 使用的 node.exe 路径 |
 
-模型 Key 也可写在仓库根目录 `.env`（`DEEPSEEK_API_KEY=...`），只读、不下发前端、不落盘到报告。
+模型 Key 也可写在仓库根目录 `.env`（`DEEPSEEK_API_KEY=...`），只读、不下发前端、不落盘到报告。界面保存的 Key 存在 `workbench.local.json`（同样只读于服务端、不回显、不入库）。
 
 ## 目录结构
 
@@ -180,12 +185,13 @@ tools/fake-llm.mjs      离线假模型
 - `GET /api/runs`、`GET /api/runs/:id`、`GET /api/runs/:id/report.md`：报告
 - `POST /api/reset`：重置 App；`POST /api/screenshot`：截屏
 - `POST /api/llm/ping`：模型连通；`POST /api/plan`：Dry-run 预演
+- `POST /api/llm/key`：保存界面输入的 API Key（`{ apiKey }`，写本机 `workbench.local.json`，立即生效）；`DELETE /api/llm/key`：清除界面保存的 Key，回退到环境变量 / `.env`；运行中修改返回 409
 - `GET /api/doctor`：自检；`GET /api/events`：SSE 事件流
 
 ## 边界与未做
 
 - 只驱动**浏览器里运行的 App**（Web / 混合 App 的 WebView 预览）；不直接驱动原生 Android/iOS 安装包，也不做真机群控。
-- 未做登录/鉴权：工作台只监听 `127.0.0.1`，请勿暴露到公网；模型 Key 只保存在服务端环境。
+- 未做登录/鉴权：工作台只监听 `127.0.0.1`，请勿暴露到公网；模型 Key 只保存在服务端环境或本机 `workbench.local.json`。
 - 安全闸门是**关键词 + 目标文本**的确定性兜底，不是通用语义风控；高风险操作的词表可按需改 `lib/guard.mjs` 的 `HIGH_RISK_RULES`。
 - `startCommand` 用 shell 启动，退出时只结束直接子进程（Windows 下可能残留子进程，建议自行在脚本里处理）。
 - 视觉能力（`LLM_VISION`）为可选，默认纯 DOM 快照；Canvas/游戏类 App 的快照能力有限。

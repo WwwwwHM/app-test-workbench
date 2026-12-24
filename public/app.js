@@ -663,21 +663,101 @@ function applyCase(item) {
   $('criteria-input').value = item.criteria || ''
   $('max-steps').value = item.maxSteps || 25
 }
+function keySourceLabel(source) {
+  if (source === 'ui:workbench.local.json') return '界面保存（本机 workbench.local.json）'
+  if (source === 'env:LLM_API_KEY') return '环境变量 LLM_API_KEY'
+  if (source === 'env:DEEPSEEK_API_KEY') return '环境变量 DEEPSEEK_API_KEY'
+  if (source === 'file:.env') return '.env 文件'
+  return '未配置'
+}
+function refreshKeyButtons() {
+  const llm = state.config && state.config.llm
+  const savedByUi = Boolean(llm && llm.keySource === 'ui:workbench.local.json')
+  const input = $('api-key-input')
+  if (!input) return
+  input.disabled = state.active
+  $('btn-save-key').disabled = state.active
+  $('btn-clear-key').disabled = state.active || !savedByUi
+  $('btn-clear-key').title = savedByUi
+    ? '清除界面保存的 Key，回退到环境变量 / .env'
+    : (llm && llm.hasKey ? '当前 Key 来自 ' + keySourceLabel(llm.keySource) + '，不是界面保存的，无需清除' : '当前没有界面保存的 Key')
+}
 function updateLlmBadge() {
   const llm = state.config.llm
   const badge = $('llm-badge')
   const hint = $('llm-hint')
+  const keyState = $('api-key-state')
   if (llm.hasKey) {
     badge.textContent = '模型 ' + llm.model
     badge.className = 'badge badge--llm ok'
     badge.title = llm.baseUrl + ' · Key 来源：' + llm.keySource
+    keyState.textContent = '已配置 · ' + (llm.keySource === 'ui:workbench.local.json' ? '界面保存' : keySourceLabel(llm.keySource))
+    keyState.className = 'keybox__state ok'
     hint.className = 'hint'
-    hint.textContent = '模型 ' + llm.model + ' @ ' + llm.baseUrl + ' · Key 来源：' + llm.keySource + ' · 输入：' + (llm.vision ? '截图 + DOM 快照' : 'DOM 快照（文本）')
+    hint.textContent = '模型 ' + llm.model + ' @ ' + llm.baseUrl + ' · Key 来源：' + keySourceLabel(llm.keySource) + ' · 输入：' + (llm.vision ? '截图 + DOM 快照' : 'DOM 快照（文本）')
   } else {
     badge.textContent = '未配置模型 Key'
     badge.className = 'badge badge--llm warn'
+    keyState.textContent = '未配置'
+    keyState.className = 'keybox__state warn'
     hint.className = 'hint err'
-    hint.textContent = '未找到模型 API Key：请设置环境变量 LLM_API_KEY（或 DEEPSEEK_API_KEY），或在仓库根目录 .env 中写入 DEEPSEEK_API_KEY，然后重启工作台。'
+    hint.textContent = '未配置模型 API Key：在上方输入框粘贴 Key 并点「保存」立即生效（仅存本机 workbench.local.json，优先级高于环境变量 / .env）；也可设置环境变量 LLM_API_KEY / DEEPSEEK_API_KEY。'
+  }
+  refreshKeyButtons()
+  if ($('btn-start')) $('btn-start').disabled = state.active || !llm.hasKey
+  if ($('btn-plan')) $('btn-plan').disabled = state.active || !llm.hasKey
+}
+function applyLlmConfig(llm) {
+  if (!llm) return
+  state.config.llm = llm
+  updateLlmBadge()
+}
+async function saveApiKeyFromUi() {
+  const input = $('api-key-input')
+  const value = input.value.trim()
+  if (!value) { toast('请输入 API Key', 'err'); input.focus(); return }
+  if (state.active) { toast('AI 自动测试运行中，先停止再修改 API Key', 'err'); return }
+  const btn = $('btn-save-key')
+  btn.disabled = true
+  try {
+    const response = await fetch('/api/llm/key', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ apiKey: value })
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(data.error || ('保存失败（HTTP ' + response.status + '）'))
+    input.value = ''
+    applyLlmConfig(data.llm)
+    toast('API Key 已保存到本机并在本次会话立即生效', 'ok')
+    pushLog('manual', '已保存模型 API Key（来源：' + keySourceLabel(data.llm && data.llm.keySource) + '）')
+  } catch (error) {
+    toast('保存 API Key 失败：' + error.message, 'err')
+  } finally {
+    btn.disabled = state.active
+    refreshKeyButtons()
+  }
+}
+async function clearApiKeyFromUi() {
+  if (state.active) { toast('AI 自动测试运行中，先停止再清除 API Key', 'err'); return }
+  const btn = $('btn-clear-key')
+  btn.disabled = true
+  try {
+    const response = await fetch('/api/llm/key', { method: 'DELETE' })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(data.error || ('清除失败（HTTP ' + response.status + '）'))
+    applyLlmConfig(data.llm)
+    $('api-key-input').value = ''
+    if (data.removed) {
+      toast(data.llm && data.llm.hasKey ? '已清除界面保存的 Key，回退到 ' + keySourceLabel(data.llm.keySource) : '已清除界面保存的 API Key', 'ok')
+      pushLog('manual', '已清除界面保存的模型 API Key' + (data.llm && data.llm.hasKey ? '（回退到 ' + keySourceLabel(data.llm.keySource) + '）' : ''))
+    } else {
+      toast('界面没有保存的 API Key')
+    }
+  } catch (error) {
+    toast('清除 API Key 失败：' + error.message, 'err')
+  } finally {
+    refreshKeyButtons()
   }
 }
 function describeAction(action, targetLabel) {
@@ -803,6 +883,7 @@ function setActive(active) {
   $('btn-start').disabled = active || !(state.config && state.config.llm && state.config.llm.hasKey)
   $('btn-stop').disabled = !active
   if ($('btn-plan')) $('btn-plan').disabled = active || !(state.config && state.config.llm && state.config.llm.hasKey)
+  refreshKeyButtons()
   ;['btn-refresh', 'btn-reset', 'btn-home', 'btn-goto', 'device-select', 'page-select', 'btn-pick'].forEach(id => {
     const el = $(id)
     if (el) el.disabled = active
@@ -836,6 +917,8 @@ function connectSse() {
     } else if (msg.type === 'run') {
       renderRun(msg.run)
       setActive(msg.run.status === 'running')
+    } else if (msg.type === 'llm') {
+      if (msg.llm) applyLlmConfig(msg.llm)
     } else if (msg.type === 'run_note') {
       pushLog('ai', msg.text)
     } else if (msg.type === 'pointer') {
@@ -882,6 +965,11 @@ function bindAiPanel() {
   })
   $('btn-plan').addEventListener('click', startPlan)
   $('btn-doctor').addEventListener('click', runDoctor)
+  $('btn-save-key').addEventListener('click', saveApiKeyFromUi)
+  $('btn-clear-key').addEventListener('click', clearApiKeyFromUi)
+  $('api-key-input').addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); saveApiKeyFromUi() }
+  })
 }
 async function startPlan() {
   const caseId = $('case-select').value
